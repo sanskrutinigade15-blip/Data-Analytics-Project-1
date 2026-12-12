@@ -80,45 +80,40 @@ with st.expander("👀 Preview data"):
 # ------------------------------------------------------------------
 # Sidebar settings
 # ------------------------------------------------------------------
+import streamlit as st
+
+st.set_page_config(
+    page_title="Causal Impact Visualization",
+    page_icon="📊",
+    layout="wide",
+)
+
+# Sidebar: defined once
 st.sidebar.header("⚙️ Settings")
+date_col = st.sidebar.selectbox("📅 Date column", df.columns, key="date_col")
+outcome_col = st.sidebar.selectbox("🎯 Outcome column", df.columns, key="outcome_col")
+control_cols = st.sidebar.multiselect("🧩 Control columns", df.columns, key="control_cols")
 
-date_options = [NO_DATE] + list(df.columns)
-default_date = "date" if "date" in df.columns else NO_DATE
-date_col = st.sidebar.selectbox(
-    "📅 Date column", date_options, index=date_options.index(default_date)
-)
+# Tabs with icons
+tab1, tab2, tab3 = st.tabs([
+    "📈 Causal Impact",
+    "💵 Pricing Revenue",
+    "🔮 What-If Simulator",
+])
 
-numeric_cols = [c for c in df.select_dtypes(include=np.number).columns]
-if len(numeric_cols) < 2:
-    st.error("Need at least two numeric columns (one outcome + one control).")
-    st.stop()
+with tab1:
+    st.header("📈 Causal Impact Summary")
+    start_row = st.slider("🚩 Intervention starts at row", 0, len(df) - 1, 375, key="start_row")
+    run_causal_impact(df, date_col, outcome_col, control_cols, start_row)
 
-y_default = "y" if "y" in numeric_cols else numeric_cols[0]
-y_col = st.sidebar.selectbox(
-    "🎯 Outcome column", numeric_cols, index=numeric_cols.index(y_default)
-)
+with tab2:
+    st.header("💵 Pricing Revenue Analysis")
+    run_pricing_analysis(df, date_col, outcome_col, control_cols)
 
-control_options = [c for c in numeric_cols if c != y_col]
-controls = st.sidebar.multiselect(
-    "🎛️ Control columns", control_options, default=control_options
-)
-if not controls:
-    st.warning("Pick at least one control column.")
-    st.stop()
-
-n = len(df)
-split = st.sidebar.slider(
-    "🚩 Intervention starts at row", min_value=10, max_value=n - 5,
-    value=min(int(n * 0.75), n - 5),
-)
-
-# x-axis values
-if date_col == NO_DATE:
-    x_axis = np.arange(n)
-else:
-    x_axis = pd.to_datetime(df[date_col], errors="coerce")
-    if x_axis.isna().all():
-        x_axis = np.arange(n)
+with tab3:
+    st.header("🔮 What-If Simulator")
+    price_change = st.slider("💰 Price change (%)", -50, 50, 0, key="price_change")
+    run_whatif(df, date_col, outcome_col, control_cols, price_change)
 
 
 # ------------------------------------------------------------------
