@@ -393,7 +393,7 @@ if len(num_cols) < 2:
 
 other_cols = [c for c in df.columns if c not in num_cols]
 date_options = ["(use row number)"] + df.columns.tolist()
-default_date = other_cols[0] if other_cols else date_options[0]
+default_date = date_options[0]
 date_col = st.sidebar.selectbox(
     "📅 Date column", date_options, index=date_options.index(default_date)
 )
