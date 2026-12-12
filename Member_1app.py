@@ -395,7 +395,10 @@ other_cols = [c for c in df.columns if c not in num_cols]
 date_options = ["(use row number)"] + df.columns.tolist()
 default_date = date_options[0]
 date_col = st.sidebar.selectbox(
-    "📅 Date column", date_options, index=date_options.index(default_date)
+    "📅 Date column",
+    date_options,
+    index=date_options.index(default_date),
+    key="whatif_date_column"
 )
 target = st.sidebar.selectbox("🎯 Target (what you measure)", num_cols, index=0)
 control_choices = [c for c in num_cols if c != target]
