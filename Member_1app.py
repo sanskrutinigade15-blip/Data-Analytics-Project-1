@@ -400,7 +400,10 @@ date_col = st.sidebar.selectbox(
 target = st.sidebar.selectbox("🎯 Target (what you measure)", num_cols, index=0)
 control_choices = [c for c in num_cols if c != target]
 controls = st.sidebar.multiselect(
-    "🎛️ Control columns", control_choices, default=control_choices
+    "🧊 Control columns",
+    control_choices,
+    default=control_choices,
+    key="whatif_control_columns"
 )
 
 if date_col != "(use row number)":
