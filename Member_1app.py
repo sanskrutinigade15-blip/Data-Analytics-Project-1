@@ -1,6 +1,6 @@
 """
 Causal Impact Visualization
-File: app.py
+File: synthetic_pune_analysis.py
 Data: causal_impact_data.csv
 """
 
@@ -452,10 +452,6 @@ for ax in axes:
     ax.axvline(x_axis.iloc[k], color="red", linestyle="--", alpha=0.7)
 
 fig.tight_layout()
-st.pyplot(fig)
-
-with st.expander("📁 Show data"):
-    st.dataframe(df)
 st.pyplot(fig)
 
 with st.expander("📁 Show data"):
