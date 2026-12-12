@@ -1,6 +1,6 @@
 """
 Causal Impact Visualization
-File: synthetic_pune_analysis.py
+File: app.py
 Data: causal_impact_data.csv
 """
 
@@ -78,42 +78,47 @@ with st.expander("👀 Preview data"):
 
 
 # ------------------------------------------------------------------
-# Sidebar settings
+# Sidebar settings (defined ONCE, used by all three analyses)
 # ------------------------------------------------------------------
-import streamlit as st
+st.sidebar.header("⚙️ Settings")
 
-st.set_page_config(
-    page_title="Causal Impact Visualization",
-    page_icon="📊",
-    layout="wide",
+num_cols = df.select_dtypes("number").columns.tolist()
+if len(num_cols) < 2:
+    st.error("Need at least 2 numeric columns (an outcome and one control).")
+    st.stop()
+
+date_col = st.sidebar.selectbox(
+    "📅 Date column", [NO_DATE] + df.columns.tolist(), key="date_col"
+)
+y_col = st.sidebar.selectbox("🎯 Outcome column", num_cols, key="outcome_col")
+control_choices = [c for c in num_cols if c != y_col]
+controls = st.sidebar.multiselect(
+    "🧩 Control columns",
+    control_choices,
+    default=control_choices,
+    key="control_cols"
 )
 
-# Sidebar: defined once
-st.sidebar.header("⚙️ Settings")
-date_col = st.sidebar.selectbox("📅 Date column", df.columns, key="date_col")
-outcome_col = st.sidebar.selectbox("🎯 Outcome column", df.columns, key="outcome_col")
-control_cols = st.sidebar.multiselect("🧩 Control columns", df.columns, key="control_cols")
+if not controls:
+    st.warning("Select at least one control column in the sidebar.")
+    st.stop()
 
-# Tabs with icons
-tab1, tab2, tab3 = st.tabs([
-    "📈 Causal Impact",
-    "💵 Pricing Revenue",
-    "🔮 What-If Simulator",
-])
+if date_col != NO_DATE:
+    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+    df = df.dropna(subset=[date_col])
+    df = df.sort_values(date_col)
+df = df.dropna(subset=[y_col] + controls).reset_index(drop=True)
 
-with tab1:
-    st.header("📈 Causal Impact Summary")
-    start_row = st.slider("🚩 Intervention starts at row", 0, len(df) - 1, 375, key="start_row")
-    run_causal_impact(df, date_col, outcome_col, control_cols, start_row)
+if len(df) < 20:
+    st.error("Need at least 20 rows of data.")
+    st.stop()
 
-with tab2:
-    st.header("💵 Pricing Revenue Analysis")
-    run_pricing_analysis(df, date_col, outcome_col, control_cols)
-
-with tab3:
-    st.header("🔮 What-If Simulator")
-    price_change = st.slider("💰 Price change (%)", -50, 50, 0, key="price_change")
-    run_whatif(df, date_col, outcome_col, control_cols, price_change)
+x_axis = df[date_col] if date_col != NO_DATE else pd.Series(np.arange(len(df)))
+n = len(df)
+split = st.sidebar.slider(
+    "🚩 Intervention starts at row", 10, n - 2, int(n * 0.75), key="split"
+)
+st.sidebar.caption(f"📍 Intervention at: {x_axis.iloc[split]}")
 
 
 # ------------------------------------------------------------------
@@ -380,54 +385,9 @@ st.write(
     "may affect estimated demand and revenue."
 )
 
-# ---------- Choose columns ----------
-num_cols = df.select_dtypes("number").columns.tolist()
-if len(num_cols) < 2:
-    st.error("Need at least 2 numeric columns (a target and one control).")
-    st.stop()
-
-other_cols = [c for c in df.columns if c not in num_cols]
-date_options = ["(use row number)"] + df.columns.tolist()
-default_date = date_options[0]
-date_col = st.sidebar.selectbox(
-    "📅 Date column",
-    date_options,
-    index=date_options.index(default_date),
-    key="whatif_date_column"
-)
-target = st.sidebar.selectbox("🎯 Target (what you measure)", num_cols, index=0)
-control_choices = [c for c in num_cols if c != target]
-controls = st.sidebar.multiselect(
-    "🧊 Control columns",
-    control_choices,
-    default=control_choices,
-    key="whatif_control_columns"
-)
-
-if date_col != "(use row number)":
-    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
-    df = df.dropna(subset=[date_col]).sort_values(date_col).reset_index(drop=True)
-    x_axis = df[date_col]
-else:
-    x_axis = pd.Series(np.arange(len(df)))
-
-df = df.dropna(subset=[target] + controls).reset_index(drop=True)
-x_axis = x_axis.iloc[: len(df)].reset_index(drop=True)
-
-if not controls:
-    st.warning("Select at least one control column in the sidebar.")
-    st.stop()
-
-if len(df) < 20:
-    st.error("Need at least 20 rows of data.")
-    st.stop()
-
-
-# ---------- Intervention point ----------
-k = st.sidebar.slider(
-    "🚩 Intervention starts at row", 10, len(df) - 2, int(len(df) * 0.75)
-)
-st.sidebar.caption(f"📍 Intervention at: {x_axis.iloc[k]}")
+# Uses the same sidebar settings defined at the top (no duplicates)
+k = split
+target = y_col
 
 
 # ---------- Model: regression on pre-period ----------
@@ -492,6 +452,10 @@ for ax in axes:
     ax.axvline(x_axis.iloc[k], color="red", linestyle="--", alpha=0.7)
 
 fig.tight_layout()
+st.pyplot(fig)
+
+with st.expander("📁 Show data"):
+    st.dataframe(df)
 st.pyplot(fig)
 
 with st.expander("📁 Show data"):
